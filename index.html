@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RS Lernspiel – Krankheitsbilder</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--ink:#e2e8f0;--muted:#94a3b8;--accent:#22c55e;--bad:#ef4444;--line:#334155}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(145deg,#0f172a,#1e293b);color:var(--ink);font:16px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+.app{max-width:680px;margin:auto;padding:18px 14px 40px}
+h1{font-size:1.3rem;margin:0 0 4px}
+h2{font-size:1.05rem;margin:0 0 12px}
+.sub{color:var(--muted);font-size:.88rem;margin:0 0 14px}
+.card{background:rgba(30,41,59,.96);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 10px 24px #0003}
+.tag{display:inline-block;background:#334155;color:#cbd5e1;border-radius:999px;padding:5px 9px;font-size:.72rem;font-weight:700;margin-bottom:10px}
+.progress{height:7px;background:#0b1220;border-radius:8px;overflow:hidden;margin:12px 0 2px}
+.progress i{display:block;height:100%;background:var(--accent);transition:.25s}
+.stats{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);margin:6px 2px 14px}
+button.answer{width:100%;text-align:left;margin:8px 0;padding:13px;border:1px solid #475569;border-radius:12px;background:#1f2d42;color:var(--ink);font:inherit;line-height:1.32;cursor:pointer}
+button.answer:active{transform:scale(.99)}
+button.answer.good{background:#133f32;border-color:var(--accent)}
+button.answer.bad{background:#4a202b;border-color:var(--bad)}
+button:disabled{cursor:default}
+.next,.reset{border:0;border-radius:11px;padding:12px 15px;font-weight:700;font-size:.95rem;cursor:pointer}
+.next{background:var(--accent);color:#052413;width:100%;margin-top:12px}
+.reset{background:#334155;color:#fff;margin-top:10px}
+.feedback{padding:11px 12px;margin-top:10px;border-radius:11px;background:#0f172a;color:#d6e0f0;line-height:1.38}
+.hint{font-size:.78rem;color:var(--muted);line-height:1.4;margin:16px 3px}
+.done{text-align:center;padding:12px}
+.small{font-size:.78rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<main class="app">
+<h1>RS Lernspiel: Krankheitsbilder</h1>
+<p class="sub">Tippe die beste Antwort. Jeder Baustein braucht 3 richtige Antworten; ein Thema verschwindet erst, wenn alle seine Bausteine gemeistert sind.</p>
+<section class="card" id="game"></section>
+<p class="hint">Lernhilfe, kein Ersatz für Unterricht, lokale SOPs oder Anweisung von Notarzt/Leitstelle. Bei Maßnahmen gelten immer die Vorgaben deiner Organisation.</p>
+</main>
+<script>
+const T=[
+['Insult','Neurologische Notf\u00e4lle',[
+['Erkl\u00e4rung','Was ist ein isch\u00e4mischer Insult?','Verschluss einer Hirnarterie mit Minderdurchblutung und Gewebesch\u00e4den','Entz\u00fcndung der Hirnh\u00e4ute durch Bakterien','Akute Blutung ins Hirngewebe durch geplatztes Gef\u00e4\u00df','Reine Stoffwechselst\u00f6rung ohne Gef\u00e4\u00dfverschluss'],
+['Erkl\u00e4rung','Was ist ein h\u00e4morrhagischer Insult?','Spontane Zerreissung eines Hirngef\u00e4\u00dfes mit Einblutung ins Hirngewebe','Verschluss einer Koronararterie mit Herzinfarkt','Entz\u00fcndung des Gehirngewebes durch Viren','Reine Durchblutungsst\u00f6rung ohne Blutung'],
+['Ursachen','Welche Ursache passt typisch zu einem isch\u00e4mischen Insult?','Thrombus/Embolus in einer Hirnarterie','Spontane Einblutung durch Hypertonie','Ausschlie\u00dflich virale Meningitis','Reine Hypoglyk\u00e4mie ohne Gef\u00e4\u00dfbeteiligung'],
+['Ursachen','Welche Ursache beg\u00fcnstigt einen h\u00e4morrhagischen Insult besonders?','Chronische Hypertonie mit Gef\u00e4\u00dfwandsch\u00e4den','Ausschlie\u00dflich Asthma bronchiale','Nur Diabetes insipidus','Reine Hyperventilation'],
+['Symptome','Welcher Befund ist bei einem Insult typisch?','Pl\u00f6tzliche einseitige Parese, Sprach- oder Sehst\u00f6rung','Langsam zunehmender Juckreiz ohne neurologische Ausf\u00e4lle','Nur Bauchschmerzen nach dem Essen','Beidseitige Kn\u00f6chelschmerzen ohne neurologische Symptome'],
+['Symptome','Was beschreibt das BE-FAST-Schema?','Screening auf Schlaganfall: Balance, Eyes, Face, Arms, Speech, Time','Screening auf Asthma: Bronchien, Exspiration, Atemfrequenz','Screening auf Meningitis: Fieber, Exanthem, Atemwege','Screening auf Herzinfarkt: Brustschmerz, EKG, Atemnot'],
+['Gefahren','Was ist eine TIA?','Fl\u00fcchtige isch\u00e4mische Attacke, pr\u00e4klinisch nicht sicher vom Insult unterscheidbar','Eine bakterielle Hirnhautentz\u00fcndung','Eine reine Angstst\u00f6rung ohne neurologische Ausf\u00e4lle','Eine chronische Lungenerkrankung'],
+['Gefahren','Welche Komplikation ist bei schwerem Insult besonders gef\u00fcrchtet?','Hirn\u00f6dem mit steigendem Hirndruck bis Koma und Atemstillstand','Sichere spontane Heilung ohne Risiko','Nur leichter Schwindel ohne weitere Symptome','Ausschlie\u00dflich Hautausschlag'],
+['Ma\u00dfnahmen','Welche Ma\u00dfnahme ist bei Insultverdacht besonders wichtig?','BE-FAST, BZ messen, Notarzt/rascher Stroke-Unit-Transport, passende Lagerung','Patienten essen und trinken lassen','Bei jeder Person sofort Medikamente ohne SOP geben','Symptome abwarten und allein nach Hause schicken'],
+['Ma\u00dfnahmen','Warum ist die Blutzuckermessung bei Insultverdacht wichtig?','Hypoglyk\u00e4mie kann schlaganfall\u00e4hnliche Symptome imitieren','Weil jeder Insult automatisch eine Hyperglyk\u00e4mie hat','Weil Insulin den Insult sofort heilt','Weil Zucker die Hirnblutung stoppt']]],
+['Meningitis','Neurologische / infektiologische Notf\u00e4lle',[
+['Erkl\u00e4rung','Was ist eine Meningitis?','Meningitis ist das Entz\u00fcnden der Hirnhaut Meningen. Ursachen k\u00f6nnen Bakterien, Viren oder Pilze sein.','Entz\u00fcndung des Gehirngewebes selbst','Entz\u00fcndung der Bronchien','Entz\u00fcndung einer Beinvene'],
+['Abgrenzung','Was ist eine Enzephalitis?','Entz\u00fcndung des Gehirngewebes selbst','Entz\u00fcndung der Hirnh\u00e4ute','Entz\u00fcndung der Herzklappen','Entz\u00fcndung der Luftr\u00f6hre'],
+['Ursachen','Welche Ursache ist bei Meningitis typisch?','Bakterien oder Viren, seltener Pilze bzw. andere Erreger','Ausschlie\u00dflich Bewegungsmangel','Nur ein zu niedriger Blutzucker','Ausschlie\u00dflich kaltes Wetter'],
+['Ursachen','Welche bakteriellen Erreger sind bei Meningitis besonders relevant?','Meningokokken und Pneumokokken','Ausschlie\u00dflich Hautpilze','Nur Influenza-Viren','Reine Allergene'],
+['Symptome','Welche Kombination ist typisch f\u00fcr Meningitis?','Fieber, Kopfschmerz, Nackensteifigkeit und Lichtscheu','Husten, Kn\u00f6chel\u00f6dem und Juckreiz','Polyurie und Acetongeruch als Leitsymptome','Isolierter Schmerz im Unterschenkel'],
+['Symptome','Welches Zeichen deutet bei schwerer Meningitis auf steigenden Hirndruck hin?','Anisokorie (ungleiche Pupillen), Bewusstseinsst\u00f6rung bis Koma','Nur leichter Husten','Nur einseitiges Bein\u00f6dem','Reine Hautr\u00f6tung'],
+['Gefahren','Welche Komplikation ist bei bakterieller Meningitis besonders gef\u00fcrchtet?','Hirn\u00f6dem mit Hirndruckanstieg, Kr\u00e4mpfen und Sepsis','Sichere schnelle Heilung ohne Folgen','Nur ein Hautausschlag','Ausschlie\u00dflich leichter Schwindel'],
+['Gefahren','Warum ist bei Meningokokken-Verdacht auch an Kontaktpersonen zu denken?','Risiko einer Postexpositionsprophylaxe (PEP) bei engem Kontakt','Weil Meningokokken nur Tiere betreffen','Weil sie nur im Wasser \u00fcberleben','Weil sie ausschlie\u00dflich \u00fcber Nahrung \u00fcbertragen werden'],
+['Ma\u00dfnahmen','Was ist bei Meningitisverdacht pr\u00e4klinisch sinnvoll?','ABCDE, Notarzt, Monitoring, rascher Kliniktransport; bei m\u00f6glicher Meningokokkeninfektion geeigneter Schutz','Nacken gewaltsam bewegen','Transport verz\u00f6gern, bis das Fieber weg ist','Patienten ohne Abkl\u00e4rung allein lassen'],
+['Ma\u00dfnahmen','Welche Schutzma\u00dfnahme ist bei Verdacht auf Meningokokken-Meningitis wichtig?','Geeignete Schutzausr\u00fcstung und Hygienema\u00dfnahmen, um Exposition zu minimieren','Keine besonderen Ma\u00dfnahmen n\u00f6tig','Nur Handschuhe ohne weiteren Schutz','Ausschlie\u00dflich Mundschutz ohne Augen-/Gesichtsschutz']]],
+['Epilepsie','Neurologische Notf\u00e4lle',[
+['Erkl\u00e4rung','Was beschreibt Epilepsie?','Wiederkehrende Anf\u00e4lle durch abnorme, synchronisierte elektrische Entladungen im Gehirn','Eine Entz\u00fcndung der Hirnh\u00e4ute','Eine chronische Lungenerkrankung','Eine ausschlie\u00dflich psychische Erkrankung'],
+['Ursachen','Welche Ursache kann einen epileptischen Anfall ausl\u00f6sen?','Hirnschaden, Schlaganfall, Infektion, Stoffwechselst\u00f6rung oder Entzug','Ausschlie\u00dflich eine Beinvenenthrombose','Nur Bluthochdruck ohne weitere Ursache','Nur Fl\u00fcssigkeitsmangel'],
+['Ursachen','Was bedeutet eine symptomatische Epilepsie?','Epilepsie mit bekannter struktureller Hirnsch\u00e4digung als Ursache','Epilepsie ohne jede erkennbare Ursache','Epilepsie nur bei Kindern','Epilepsie nur nach Kopftrauma'],
+['Symptome','Was bedeutet Aura bei einem epileptischen Anfall?','Subjektives Warnsymptom, z. B. Kribbeln, Geruchs- oder Wahrnehmungsst\u00f6rung','Die Schlafphase nach dem Anfall','Ein Medikament gegen Kr\u00e4mpfe','Eine Form der Sauerstoffgabe'],
+['Symptome','Welche Symptome passen zu einem generalisierten tonisch-klonischen Anfall?','Bewusstlosigkeit, tonische Verkrampfung, dann klonische Zuckungen, ggf. Zungenbiss','Nur leichtes Zittern eines Fingers ohne Bewusstseinsst\u00f6rung','Nur Bauchschmerzen ohne neurologische Symptome','Reine Hautr\u00f6tung'],
+['Gefahren','Wann spricht man grunds\u00e4tzlich von Status epilepticus?','Anfall l\u00e4nger als 5 Minuten oder wiederholte Anf\u00e4lle ohne Wiedererlangen des Bewusstseins','Jeder Anfall unter 30 Sekunden','Nur bei Fieber','Nur wenn Zungenbiss fehlt'],
+['Gefahren','Welche Komplikation droht bei langen Anf\u00e4llen besonders?','Hypoxie, Aspiration, Verletzungen und ggf. Rhabdomyolyse','Sichere spontane Heilung ohne Risiko','Nur ein Hautausschlag','Ausschlie\u00dflich leichter Schwindel'],
+['Ma\u00dfnahmen','Was ist w\u00e4hrend eines Krampfanfalls richtig?','Verletzungen verhindern, Kopf sch\u00fctzen, Zeit messen, nichts in den Mund stecken','Arme und Beine festhalten','Einen Gegenstand zwischen die Z\u00e4hne schieben','Sofort essen und trinken geben'],
+['Ma\u00dfnahmen','Was ist nach einem epileptischen Anfall wichtig?','Stabile Seitenlagerung, Atemwege frei halten, Monitoring, Notarzt bei Status/Verletzungen','Patienten sofort aufstehen lassen','Ohne weitere Kontrolle nach Hause schicken','Keine Vitalwerte erheben']]],
+['Hyperventilationssyndrom','Atemwegs- / psychogene Notf\u00e4lle',[
+['Erkl\u00e4rung','Was passiert beim Hyperventilationssyndrom?','Zu schnelles/tiefes Atmen senkt CO\u2082 im Blut (Hypokapnie)','Zu wenig CO\u2082 wird abgeatmet und der CO\u2082-Wert steigt','Die Bronchien f\u00fcllen sich mit Fl\u00fcssigkeit','Ein Hirngef\u00e4\u00df platzt'],
+['Ursachen','Welche Ursache ist h\u00e4ufig?','Angst, Stress, Schmerz oder Panik','Ausschlie\u00dflich bakterielle Infektion','Nur chronische Nierenschw\u00e4che','Nur Diabetes Typ 1'],
+['Symptome','Was passt typisch?','Kribbeln um Mund/H\u00e4nde, Schwindel, Pf\u00f6tchenstellung, Angstgef\u00fchl','Einseitige L\u00e4hmung als Leitsymptom','Blutiger Auswurf als Leitsymptom','Gelbsucht als Leitsymptom'],
+['Gefahren','Welche wichtige Regel gilt bei vermuteter Hyperventilation?','Ernsthafte Ursachen von Dyspnoe/Brustschmerz zuerst ausschlie\u00dfen','Jede Hyperventilation ist sicher harmlos','Immer in eine T\u00fcte atmen lassen','Nie Vitalparameter erheben'],
+['Ma\u00dfnahmen','Welche Ma\u00dfnahme ist passend?','Beruhigen, ruhige Atemanleitung, ABCDE/Monitoring und bei Zweifel Notarzt','Papiert\u00fcte als Standardma\u00dfnahme','Den Patienten zum schnelleren Atmen auffordern','Keine Untersuchung durchf\u00fchren']]],
+['Asthma','Atemwegsnotf\u00e4lle',[
+['Erkl\u00e4rung','Was ist Asthma bronchiale?','Anfallsweise, meist reversible Verengung \u00fcberempfindlicher Bronchien','Dauerhafte Einblutung in die Lunge','Verschluss einer Beinvene','Entz\u00fcndung der Hirnh\u00e4ute'],
+['Ursachen','Was kann einen Asthmaanfall ausl\u00f6sen?','Allergene, Infekte, Belastung, K\u00e4lte oder Reizstoffe','Nur Diabetes','Ausschlie\u00dflich eine Hirnblutung','Nur zu viel Wasser trinken'],
+['Symptome','Welcher Befund ist typisch?','Exspiratorische Dyspnoe mit Giemen/Brummen und verl\u00e4ngertem Ausatmen','Nackensteifigkeit und Lichtscheu','Einseitige Beinschwellung als Leitsymptom','Polyurie als Leitsymptom'],
+['Gefahren','Was kann ein \u201esilent chest\u201c bei schwerem Asthma bedeuten?','Lebensbedrohliche Atemwegsverlegung mit kaum h\u00f6rbarem Atemger\u00e4usch','Sichere Besserung','Normale Erholung nach Sport','Ausschlie\u00dflich eine psychische Ursache'],
+['Ma\u00dfnahmen','Was ist bei schwerer Asthma-Dyspnoe sinnvoll?','Aufrecht lagern, beruhigen, O\u2082 bei Bedarf, Inhalationsmedikament nach SOP/\u00e4rztlicher Anordnung, Notarzt','Flach hinlegen und warten','Essen und Trinken geben','Keine Vitalwerte erheben']]],
+['COPD','Atemwegsnotf\u00e4lle',[
+['Erkl\u00e4rung','Was ist COPD?','Chronische, meist fortschreitende Atemwegsobstruktion; nicht vollst\u00e4ndig reversibel','Akute Entz\u00fcndung der Hirnh\u00e4ute','Kurzzeitige Angstreaktion ohne Atemproblem','Akuter Verschluss einer Hirnarterie'],
+['Ursachen','Was ist ein h\u00e4ufiger Risikofaktor f\u00fcr COPD?','Langj\u00e4hriges Rauchen bzw. inhalative Schadstoffe','Ausschlie\u00dflich ein Insektenstich','Nur hoher Blutzucker','Nur Schwangerschaft'],
+['Symptome','Welche Symptome passen zu COPD?','Chronischer Husten, Auswurf und Belastungsdyspnoe','Pl\u00f6tzliche Nackensteife','Kopfschmerz mit Lichtscheu als Leitsymptom','Einseitige L\u00e4hmung'],
+['Gefahren','Was kann eine Exazerbation verursachen?','Akute Verschlechterung bis respiratorische Insuffizienz und CO\u2082-Retention','Sichere dauerhafte Heilung','Nur eine harmlose Hautreaktion','Ausschlie\u00dflich niedrigen Blutzucker'],
+['Ma\u00dfnahmen','Welche Versorgung ist passend?','Oberk\u00f6rper hoch, beruhigen, Monitoring, O\u2082 titriert nach SOP, Notarzt bei schwerer Dyspnoe','Sauerstoff ohne jede Kontrolle maximal geben','Flach lagern und Belastung steigern','Keine Anamnese erheben']]],
+['Lungen\u00f6dem','Atemwegs- / Herznotf\u00e4lle',[
+['Erkl\u00e4rung','Was ist ein kardiales Lungen\u00f6dem?','Fl\u00fcssigkeitsaustritt in Lungengewebe/Alveolen, h\u00e4ufig durch Linksherzinsuffizienz','Ein Blutgerinnsel in einer Hirnarterie','Eine Entz\u00fcndung der Hirnh\u00e4ute','Ein Krampfanfall'],
+['Ursachen','Welche Ursache ist h\u00e4ufig?','Akute Linksherzinsuffizienz, z. B. bei Herzinfarkt oder hypertensiver Krise','Ausschlie\u00dflich Asthma','Nur Meningitis','Nur Hypoglyk\u00e4mie'],
+['Symptome','Welcher Befund ist typisch?','Schwere Dyspnoe, Rasselger\u00e4usche, Orthopnoe, ggf. schaumiger Auswurf','Nackensteifigkeit','Polyurie und Durst als Hauptbefund','Einseitige Gesichtsl\u00e4hmung'],
+['Gefahren','Welche Komplikation droht?','Schwere Hypoxie bis Atem- und Kreislaufstillstand','Sichere spontane Heilung','Nur ein Hautausschlag','Ausschlie\u00dflich leichter Schwindel'],
+['Ma\u00dfnahmen','Welche Ma\u00dfnahme passt?','Sitzend/oberk\u00f6rperhoch, Beine ggf. tief, O\u2082/CPAP nach SOP, Monitoring und Notarzt','Flach lagern und Fl\u00fcssigkeit geben','Patienten gehen lassen','Keine Atembeurteilung durchf\u00fchren']]],
+['Lungenembolie','Atemwegs- / Gef\u00e4\u00dfnotf\u00e4lle',[
+['Erkl\u00e4rung','Was ist eine Lungenembolie?','Verschluss einer Lungenarterie, meist durch eingeschwemmten Thrombus','Entz\u00fcndung der Bronchien','Ruptur eines Hirngef\u00e4\u00dfes','Unterzuckerung'],
+['Ursachen','Woher stammt der Embolus h\u00e4ufig?','Aus einer tiefen Bein- oder Beckenvenenthrombose','Aus einer Meningitis','Aus dem Magen','Aus einer Hyperventilation'],
+['Symptome','Was passt zur Lungenembolie?','Pl\u00f6tzliche Dyspnoe, Tachykardie, Thoraxschmerz, evtl. Synkope','Nackensteife mit Lichtscheu','Chronischer Auswurf als alleiniger Befund','Einseitige Pupillenerweiterung als Leitsymptom'],
+['Gefahren','Was ist eine schwere Komplikation?','Rechtsherzbelastung bis Schock und Kreislaufstillstand','Sichere Besserung durch Bewegung','Nur ein Hautausschlag','Ausschlie\u00dflich Hypoglyk\u00e4mie'],
+['Ma\u00dfnahmen','Was ist pr\u00e4klinisch richtig?','ABCDE, Schonung, geeignete Lagerung, O\u2082 bei Hypoxie, Monitoring, Notarzt/rascher Transport','Bein kr\u00e4ftig massieren','Patienten zur Belastung auffordern','Ohne Abkl\u00e4rung nach Hause schicken']]],
+['Pneumonie','Atemwegs- / infektiologische Notf\u00e4lle',[
+['Erkl\u00e4rung','Was ist eine Pneumonie?','Entz\u00fcndung des Lungengewebes','Entz\u00fcndung der Hirnh\u00e4ute','Verschluss einer Arterie','Chronische Zuckerkrankheit'],
+['Ursachen','Welche Ursache ist h\u00e4ufig?','Bakterien oder Viren; auch Aspiration m\u00f6glich','Nur hoher Blutdruck','Ausschlie\u00dflich Stress','Nur Diabetes'],
+['Symptome','Was passt zu Pneumonie?','Fieber, Husten, Auswurf, Dyspnoe und ggf. pleuritischer Schmerz','Meningismus als Leitsymptom','Einseitige Parese','Pf\u00f6tchenstellung als Leitsymptom'],
+['Gefahren','Welche Komplikation droht besonders bei vulnerablen Patienten?','Sepsis und respiratorische Insuffizienz','Sichere schnelle Heilung','Nur niedriger Blutzucker','Ausschlie\u00dflich Bradykardie'],
+['Ma\u00dfnahmen','Welche pr\u00e4klinische Ma\u00dfnahme passt?','ABCDE, Oberk\u00f6rper hoch bei Dyspnoe, O\u2082 bei Bedarf, Monitoring, Klinik/Notarzt nach Schwere','Keine Untersuchung n\u00f6tig','Flach lagern trotz schwerer Dyspnoe','Antibiotika eigenst\u00e4ndig verabreichen']]],
+['Herzrhythmusst\u00f6rungen','Kardiovaskul\u00e4re Notf\u00e4lle',[
+['Erkl\u00e4rung','Was bedeutet Tachykardie?','Herzfrequenz \u00fcber dem alters-/situationsgerechten Bereich, beim Erwachsenen oft >100/min','Herzfrequenz immer unter 40/min','Jede unregelm\u00e4\u00dfige Atmung','Eine Lungenentz\u00fcndung'],
+['Abgrenzung','Was bedeutet Bradykardie?','Herzfrequenz unter dem alters-/situationsgerechten Bereich, beim Erwachsenen oft <60/min','Herzfrequenz \u00fcber 100/min','Ausschlie\u00dflich eine unregelm\u00e4\u00dfige Atmung','Eine Embolie'],
+['Ursachen','Was kann Herzrhythmusst\u00f6rungen ausl\u00f6sen?','Herzerkrankung, Elektrolytst\u00f6rung, Hypoxie, Medikamente oder Stress','Nur Meningitis','Nur ein Beinbruch','Ausschlie\u00dflich Diabetes insipidus'],
+['Symptome','Welche Beschwerden passen?','Palpitationen, Schwindel, Synkope, Dyspnoe oder Thoraxschmerz','Nackensteife und Lichtscheu','Polyurie als alleiniger Befund','Ausschlie\u00dflich Husten mit Auswurf'],
+['Ma\u00dfnahmen','Was ist pr\u00e4klinisch grundlegend?','ABCDE, Monitoring/12-Kanal-EKG nach SOP, Ursachen suchen und bei Instabilit\u00e4t Notarzt','Keine Vitalwerte messen','Rhythmus ohne Monitoring behandeln','Patienten allein gehen lassen']]],
+['Linksherzinsuffizienz','Kardiovaskul\u00e4re Notf\u00e4lle',[
+['Erkl\u00e4rung','Was f\u00fchrt eine Linksherzinsuffizienz prim\u00e4r aus?','R\u00fcckstau des Blutes in die Lunge','R\u00fcckstau ausschlie\u00dflich in die Beine','Entz\u00fcndung der Hirnh\u00e4ute','Verschluss einer Beinvene'],
+['Ursachen','Welche Ursache ist m\u00f6glich?','KHK/Herzinfarkt, Hypertonie oder Klappenerkrankung','Nur Pilzinfektion','Ausschlie\u00dflich Fl\u00fcssigkeitsmangel','Nur Diabetes Typ 4'],
+['Symptome','Welche Symptome passen?','Dyspnoe, Orthopnoe, Rasselger\u00e4usche und ggf. Lungen\u00f6dem','Aszites und Kn\u00f6chel\u00f6deme als alleinige Leitsymptome','Nackensteifigkeit','Kribbeln nach Angst ohne Dyspnoe'],
+['Gefahren','Was kann daraus entstehen?','Akutes Lungen\u00f6dem mit Hypoxie','Sichere spontane Heilung','Ausschlie\u00dflich Beinvenenthrombose','Nur Hautjucken'],
+['Ma\u00dfnahmen','Welche Ma\u00dfnahme passt bei schwerer Dyspnoe?','Oberk\u00f6rper hoch, Monitoring, O\u2082/CPAP nach SOP und Notarzt','Flach lagern und gro\u00dfe Trinkmenge geben','Keine Untersuchung durchf\u00fchren','Belastung steigern']]],
+['Rechtsherzinsuffizienz','Kardiovaskul\u00e4re Notf\u00e4lle',[
+['Erkl\u00e4rung','Was ist typisch bei Rechtsherzinsuffizienz?','R\u00fcckstau des Blutes in den K\u00f6rperkreislauf','R\u00fcckstau ausschlie\u00dflich in die Lungenalveolen','Akute Hirnblutung','Entz\u00fcndung der Meningen'],
+['Ursachen','Welche Ursache ist m\u00f6glich?','Chronische Lungenerkrankung, Linksherzinsuffizienz oder Lungenembolie','Nur virale Meningitis','Ausschlie\u00dflich Hypoglyk\u00e4mie','Nur Stress'],
+['Symptome','Was passt?','Bein\u00f6deme, Halsvenenstauung, Gewichtszunahme/Aszites','Lichtscheu und Nackensteife','Einseitige Parese','Pf\u00f6tchenstellung'],
+['Gefahren','Welche Komplikation kann auftreten?','Kreislaufdekompensation und Organminderperfusion','Sichere Heilung durch Gehen','Nur leichter Kopfschmerz','Ausschlie\u00dflich Hyperventilation'],
+['Ma\u00dfnahmen','Welche Ma\u00dfnahme ist korrekt?','ABCDE, Monitoring, passende Lagerung nach Dyspnoe/Kreislauf, Notarzt bei Dekompensation','Bein\u00f6deme kr\u00e4ftig massieren','Keine Vitalwerte erheben','Patienten zu hoher Belastung anleiten']]],
+['Globalinsuffizienz','Kardiovaskul\u00e4re Notf\u00e4lle',[
+['Erkl\u00e4rung','Was bedeutet Globalinsuffizienz?','Links- und Rechtsherzinsuffizienz bestehen gleichzeitig','Nur eine Erkrankung der Beinvenen','Nur eine Hirnhautentz\u00fcndung','Nur eine psychogene Atemst\u00f6rung'],
+['Ursachen','Welche Ursache ist m\u00f6glich?','Fortgeschrittene Herzerkrankung, z. B. KHK, Hypertonie oder Klappenfehler','Nur Allergie','Ausschlie\u00dflich Fieber','Nur Diabetes insipidus'],
+['Symptome','Welche Kombination passt?','Dyspnoe/Rasselger\u00e4usche plus periphere \u00d6deme/Halsvenenstauung','Nackensteifigkeit plus Lichtscheu','Nur einseitige L\u00e4hmung','Nur Pf\u00f6tchenstellung'],
+['Gefahren','Was ist eine wesentliche Gefahr?','Lungen\u00f6dem, Hypoxie und Kreislaufversagen','Sichere Besserung ohne Therapie','Nur Hautausschlag','Ausschlie\u00dflich Husten'],
+['Ma\u00dfnahmen','Was ist pr\u00e4klinisch sinnvoll?','ABCDE, Monitoring, symptomorientierte Lagerung, O\u2082 bei Bedarf, Notarzt','Flach lagern und viel trinken lassen','Ohne Untersuchung abwarten','Keine Kreislaufbeurteilung']]],
+['Angina_Infarkt','Kardiovaskul\u00e4re Notf\u00e4lle',[
+['Erkl\u00e4rung','Was unterscheidet Angina pectoris vom Herzinfarkt?','Angina: vor\u00fcbergehende Isch\u00e4mie ohne Nekrose; Infarkt: l\u00e4nger anhaltende Isch\u00e4mie mit Myokardnekrose','Angina ist immer eine Infektion; Infarkt eine Allergie','Beide sind identisch und harmlos','Infarkt betrifft nur die Lunge'],
+['Ursachen','Welche Ursache ist am h\u00e4ufigsten?','Koronare Herzkrankheit mit Plaqueruptur/Thrombus','Pilzinfektion der Hirnh\u00e4ute','Nur Fl\u00fcssigkeitsmangel','Ausschlie\u00dflich Stress ohne Herzerkrankung'],
+['Symptome','Welche Symptomatik ist verd\u00e4chtig?','Druck/Enge retrosternal, Ausstrahlung, Dyspnoe, Kaltschwei\u00dfigkeit, \u00dcbelkeit','Nackensteife als Leitsymptom','Isolierter Harndrang','Pf\u00f6tchenstellung als Leitsymptom'],
+['Gefahren','Welche Komplikation droht beim Herzinfarkt?','Maligne Rhythmusst\u00f6rungen, Pumpversagen und Kreislaufstillstand','Sichere Besserung durch Ruhe','Nur ein Hautausschlag','Ausschlie\u00dflich Husten'],
+['Ma\u00dfnahmen','Was ist pr\u00e4klinisch zentral?','Ruhe, ABCDE, Monitoring/12-Kanal-EKG nach SOP, Notarzt und rascher geeigneter Transport','Patienten laufen lassen','Beschwerden bagatellisieren','Essen und Trinken erzwingen']]],
+['Hypertensive_Krise','Kardiovaskul\u00e4re Notf\u00e4lle',[
+['Erkl\u00e4rung','Was macht einen hypertensiven Notfall aus?','Stark erh\u00f6hter Blutdruck mit Zeichen einer akuten Endorgansch\u00e4digung','Jeder leicht erh\u00f6hte Einzelwert ohne Beschwerden','Ausschlie\u00dflich niedriger Blutdruck','Eine reine Angstst\u00f6rung'],
+['Ursachen','Welche Ursache ist m\u00f6glich?','Unbehandelte Hypertonie, Medikamentenfehler, Schmerz oder Nierenerkrankung','Nur Meningitis','Nur Asthma','Ausschlie\u00dflich Diabetes Typ 1'],
+['Symptome','Welche Beschwerden k\u00f6nnen auftreten?','Kopfschmerz, Sehst\u00f6rung, Dyspnoe, Thoraxschmerz oder neurologische Ausf\u00e4lle','Nur Juckreiz','Nur Nackensteife','Nur Harndrang'],
+['Gefahren','Welche Endorgansch\u00e4den drohen?','Insult, Herzinfarkt, Lungen\u00f6dem, Aortensyndrom oder Nierenschaden','Sichere Heilung ohne Risiko','Nur leichter Muskelkater','Ausschlie\u00dflich Husten'],
+['Ma\u00dfnahmen','Was ist pr\u00e4klinisch sinnvoll?','Ruhe, wiederholte korrekte RR-Messung, ABCDE/Monitoring, Notarzt bei Beschwerden/Endorganschaden','RR schnell eigenst\u00e4ndig stark senken','Patienten k\u00f6rperlich belasten','Keine Anamnese erheben']]],
+['TVT','Gef\u00e4\u00dfnotf\u00e4lle',[
+['Erkl\u00e4rung','Was ist eine tiefe Beinvenenthrombose (TVT)?','Thrombusbildung in einer tiefen Bein-/Beckenvene','Entz\u00fcndung der Hirnh\u00e4ute','Verschluss einer Koronararterie','Luft in den Alveolen'],
+['Ursachen','Welche Faktoren beg\u00fcnstigen eine TVT?','Immobilisation, Operation, Tumor, Schwangerschaft oder fr\u00fchere Thrombose','Nur Lichtscheu','Ausschlie\u00dflich Asthma','Nur hohe Raumtemperatur'],
+['Symptome','Was passt zu TVT?','Einseitige Schwellung, Schmerz, \u00dcberw\u00e4rmung und Spannungsgef\u00fchl','Beidseitige Gesichtsl\u00e4hmung','Nackensteifigkeit als Leitsymptom','Acetongeruch als Leitsymptom'],
+['Gefahren','Was ist die wichtigste Komplikation?','Lungenembolie','Meningitis','Unterzuckerung','Asthmaanfall'],
+['Ma\u00dfnahmen','Was ist pr\u00e4klinisch richtig?','Nicht massieren, schonen, ABCDE und bei Emboliezeichen rasch Notarzt/Klinik','Bein kr\u00e4ftig massieren','Patienten zum Joggen auffordern','Kompressionsma\u00dfnahme ohne SOP erzwingen']]],
+['Arterielle_Embolie','Gef\u00e4\u00dfnotf\u00e4lle',[
+['Erkl\u00e4rung','Was ist eine arterielle Embolie?','Akuter Verschluss einer Arterie durch eingeschwemmtes Material, meist Thrombus','Thrombus in einer tiefen Vene','Entz\u00fcndung der Hirnh\u00e4ute','Chronische Bronchienverengung'],
+['Abgrenzung','Gibt es ven\u00f6se Embolien?','Ja: ven\u00f6se Thromben k\u00f6nnen z. B. in die Lungenstrombahn embolisieren','Nein, Embolien k\u00f6nnen nur Arterien betreffen','Nur bei Meningitis','Nur bei Diabetes'],
+['Symptome','Welche Zeichen passen zu akutem Arterienverschluss?','Schmerz, Bl\u00e4sse, Pulslosigkeit, Sensibilit\u00e4ts-/Motorikst\u00f6rung, K\u00e4lte','Fieber und Nackensteife','Polyurie und Durst','Giemen beim Ausatmen'],
+['Gefahren','Warum ist ein akuter Arterienverschluss kritisch?','Isch\u00e4mie kann rasch zu Gewebsnekrose und Verlust der Extremit\u00e4t f\u00fchren','Er ist immer harmlos','Er f\u00fchrt nur zu Husten','Er heilt sicher durch Massage'],
+['Ma\u00dfnahmen','Was ist pr\u00e4klinisch passend?','Zeitkritisch Notarzt/Klinik, Extremit\u00e4t sch\u00fctzen, nicht massieren, ABCDE','Extremit\u00e4t kr\u00e4ftig bewegen lassen','W\u00e4rme/K\u00e4lte ohne SOP anwenden','Transport verz\u00f6gern']]],
+['Diabetes','Stoffwechselnotf\u00e4lle',[
+['Erkl\u00e4rung','Was ist Diabetes mellitus?','Stoffwechselerkrankung mit gest\u00f6rter Insulinwirkung bzw. Insulinmangel und erh\u00f6htem Blutzucker','Eine Wasserstoffvergiftung','Eine reine Lungenerkrankung','Eine Hirnhautentz\u00fcndung'],
+['Ursachen','Welche Zuordnung ist richtig?','Typ 1: Autoimmunzerst\u00f6rung der Beta-Zellen; Typ 2: Insulinresistenz/relativer Mangel','Typ 1 entsteht nur durch Essen; Typ 2 nur durch Viren','Typ 1 und 2 sind ausschlie\u00dflich Schwangerschaftsformen','Alle Typen sind identisch'],
+['Symptome','Welche Symptome sprechen f\u00fcr Hyperglyk\u00e4mie?','Durst, Polyurie, M\u00fcdigkeit, ggf. Gewichtsverlust und Acetongeruch','Nackensteifigkeit und Lichtscheu','Einseitige L\u00e4hmung als Leitsymptom','Giemen als Leitsymptom'],
+['Gefahren','Welche akute Gefahr ist bei Insulinbehandlung besonders wichtig?','Hypoglyk\u00e4mie mit Verwirrtheit, Krampf oder Bewusstlosigkeit','Nur Hautjucken','Meningitis','Sichere Beschwerdefreiheit'],
+['Ma\u00dfnahmen','Was ist bei auff\u00e4lligem Bewusstsein/Diabetes immer wichtig?','Blutzucker messen; bei wacher Hypoglyk\u00e4mie Glukose oral nach SOP, sonst Notarzt','Ohne BZ-Messung Insulin geben','Bewusstlosen trinken lassen','Keine Vitalwerte erheben']]],
+['CO_Intox','Toxikologische Notf\u00e4lle',[
+['Erkl\u00e4rung','Warum ist Kohlenmonoxid (CO) gef\u00e4hrlich?','CO bindet stark an H\u00e4moglobin und verursacht eine schwere Sauerstoffunterversorgung','CO erh\u00f6ht immer den Sauerstofftransport','CO ist am Geruch sicher erkennbar','CO verursacht nur Hautreizungen'],
+['Ursachen','Wo entsteht CO h\u00e4ufig?','Bei unvollst\u00e4ndiger Verbrennung, z. B. defekte Heizung/Ofen, Grill, Motor in geschlossenen R\u00e4umen','Nur durch Trinkwasser','Ausschlie\u00dflich bei Diabetes','Nur bei Meningitis'],
+['Symptome','Welche Symptome passen zur CO-Intoxikation?','Kopfschmerz, Schwindel, \u00dcbelkeit, Verwirrtheit bis Bewusstlosigkeit','Nackensteifigkeit als Leitsymptom','Einseitige Beinschwellung','Nur Juckreiz'],
+['Gefahren','Warum sch\u00fctzt normale Pulsoxymetrie nicht sicher?','Sie kann bei CO f\u00e4lschlich unauff\u00e4llig/hoch erscheinen und die Intoxikation \u00fcbersehen','Sie misst CO immer exakt','CO ist dadurch ausgeschlossen','Sie ersetzt die Szenenbeurteilung'],
+['Ma\u00dfnahmen','Warum ist ein CO-Melder f\u00fcr Rettungssanit\u00e4ter wichtig?','Er warnt vor Eigengef\u00e4hrdung; Eigenschutz, Rettung nur sicher, Frischluft/O\u2082 nach SOP und Notarzt','Er ersetzt ABCDE','Er erlaubt Betreten jeder Gefahrenzone ohne Schutz','Er ist nur f\u00fcr die Dokumentation wichtig']]],
+['CO2_Intox','Toxikologische Notf\u00e4lle',[
+['Erkl\u00e4rung','Was bedeutet CO\u2082-Intoxikation bzw. Hyperkapnie?','Zu hoher CO\u2082-Gehalt im Blut durch unzureichende Abatmung oder hohe Umgebungskonzentration','Zu niedriger CO\u2082-Wert durch Hyperventilation','CO-Bindung an H\u00e4moglobin','Eine Hirnhautentz\u00fcndung'],
+['Ursachen','Wo tritt gef\u00e4hrlich hohe CO\u2082-Konzentration h\u00e4ufig auf?','In engen, schlecht bel\u00fcfteten R\u00e4umen wie Sch\u00e4chten, Silos, Kellern/G\u00e4rkellern','Nur im Freien','Ausschlie\u00dflich in Stroke Units','Nur bei Schwangerschaft'],
+['Symptome','Welche Symptome passen zu Hyperkapnie?','Kopfschmerz, Dyspnoe, Benommenheit, Verwirrtheit bis Bewusstlosigkeit','Lichtscheu und Nackensteife als Leitsymptome','Einseitige L\u00e4hmung','Nur Harndrang'],
+['Gefahren','Was ist die zentrale Gefahr?','Bewusstlosigkeit, Atemdepression und Erstickung; auch Retter sind gef\u00e4hrdet','Sichere Heilung durch tiefes Einatmen','Nur Hautr\u00f6tung','Ausschlie\u00dflich Unterzuckerung'],
+['Ma\u00dfnahmen','Was hat bei CO\u2082-Gefahr Priorit\u00e4t?','Eigenschutz: Bereich nicht ohne geeignete Sicherung betreten; Feuerwehr/technische Rettung, danach ABCDE/O\u2082/Notarzt','Sofort ungesch\u00fctzt nachgehen','Patienten allein lassen, aber Bereich betreten','Keine Szeneabsicherung']]],
+['Bewusstsein','Neurologische Notf\u00e4lle',[
+['Erkl\u00e4rung','Welche Reihenfolge beschreibt zunehmende Bewusstseinsst\u00f6rung am besten?','Benommenheit, Somnolenz, Sopor, Koma','Koma, Somnolenz, Wachheit, Sopor','Fieber, Husten, Auswurf, Dyspnoe','Tachykardie, Bradykardie, Asthma, COPD'],
+['Abgrenzung','Was bedeutet Somnolenz?','Schl\u00e4frigkeit; Patient ist durch Ansprache/leichte Reize weckbar','Keine Reaktion auch auf Schmerzreiz','Vollst\u00e4ndig wach und orientiert','Unregelm\u00e4\u00dfiger Herzrhythmus'],
+['Abgrenzung','Was bedeutet Sopor?','Tiefe Bewusstseinsst\u00f6rung; Reaktion nur auf starke Reize, kaum Kontakt m\u00f6glich','Leichte M\u00fcdigkeit bei normaler Ansprechbarkeit','Bewusstlosigkeit ohne jede Reaktion','Ein Atemger\u00e4usch bei Asthma'],
+['Ursachen','Welche Ursache muss bei Bewusstseinsst\u00f6rung rasch gepr\u00fcft werden?','Hypoglyk\u00e4mie, Hypoxie, Intoxikation, Insult/Trauma oder Krampfnachschlafphase','Nur eine Hautallergie','Nur Beinvenenthrombose','Nur Schwangerschaft'],
+['Ma\u00dfnahmen','Was ist pr\u00e4klinisch grundlegend?','ABCDE, Atemweg sichern, BZ messen, Monitoring, passende Lagerung und Notarzt','Bewusstlosen essen und trinken geben','Keine Atemkontrolle','Patienten allein lassen']]],
+['Dialyse','Nieren- / Stoffwechselnotf\u00e4lle',[
+['Erkl\u00e4rung','Was ist bei Dialysepatienten pr\u00e4klinisch besonders relevant?','Sie k\u00f6nnen Fl\u00fcssigkeits-, Elektrolyt- und Kreislaufprobleme entwickeln','Sie haben nie Kreislaufprobleme','Sie d\u00fcrfen nicht \u00fcberwacht werden','Dialyse ersetzt jede Notfallversorgung'],
+['Ursachen','Welche Komplikation tritt durch Fl\u00fcssigkeits\u00fcberladung h\u00e4ufig auf?','Dyspnoe/Lungen\u00f6dem und Hypertonie','Meningismus','Nur ein Hautausschlag','Ausschlie\u00dflich Hypoglyk\u00e4mie'],
+['Symptome','Welche Zeichen k\u00f6nnen auf Hyperkali\u00e4mie hinweisen?','Muskelschw\u00e4che, Herzrhythmusst\u00f6rungen und EKG-Ver\u00e4nderungen','Lichtscheu und Nackensteifigkeit','Einseitige L\u00e4hmung als alleiniger Befund','Giemen durch Asthma als einziger Befund'],
+['Gefahren','Warum ist ein Shunt wichtig?','Er ist ein Gef\u00e4\u00dfzugang: sch\u00fctzen, keinen RR messen/keine Blutabnahme/keine Zug\u00e4nge an diesem Arm','Er darf zur RR-Messung bevorzugt verwendet werden','Er ist nur ein kosmetischer Befund','Er muss massiert werden'],
+['Ma\u00dfnahmen','Was ist bei einem instabilen Dialysepatienten richtig?','ABCDE, Monitoring/EKG nach SOP, Shunt kontrollieren und sch\u00fctzen, Notarzt/Klinik','Shuntarm f\u00fcr Zugang und RR verwenden','Symptome ohne Untersuchung abwarten','Viel Fl\u00fcssigkeit ohne R\u00fccksprache geben']]]
+];
+let state=JSON.parse(localStorage.getItem('rsQuizV2')||'{}');let current=null,locked=false;
+function key(t,b){return t[0]+'|'+b[0]}
+function count(){let all=0,done=0;T.forEach(t=>t[2].forEach(b=>{all++;if((state[key(t,b)]||0)>=3)done++}));return [done,all]}
+function pool(){return T.flatMap(t=>t[2].filter(b=>(state[key(t,b)]||0)<3).map(b=>({t,b})))}
+function pick(){let p=pool();if(!p.length)return null;return p[Math.floor(Math.random()*p.length)]}
+function shuffle(a){return a.sort(()=>Math.random()-.5)}
+function render(){let g=document.getElementById('game'),c=count(),p=pool();if(!p.length){g.innerHTML='<div class="done"><h2>Pool geschafft! 🎉</h2><p>Alle Bausteine wurden dreimal richtig beantwortet.</p><button class="reset" onclick="resetGame()">Neu starten</button></div>';return}current=pick();locked=false;let {t,b}=current,n=state[key(t,b)]||0,opts=shuffle([b[2],b[3],b[4],b[5]]);g.innerHTML=`<div class="tag">${t[1]} · ${t[0]}</div><h2>${b[0]}</h2><p>${b[1]}</p><div class="small">Dieser Baustein: ${n}/3 richtig</div><div class="progress"><i style="width:${100*c[0]/c[1]}%"></i></div><div class="stats"><span>Gesamt: ${c[0]}/${c[1]} gemeistert</span><span>${p.length} offen</span></div><div id="answers">${opts.map((o,i)=>`<button class="answer" onclick="answer(${i})" data-a="${encodeURIComponent(o)}">${String.fromCharCode(65+i)}. ${o}</button>`).join('')}</div><div id="fb"></div>`}
+function answer(i){if(locked)return;locked=true;let buttons=[...document.querySelectorAll('.answer')],chosen=decodeURIComponent(buttons[i].dataset.a),correct=current.b[2],ok=chosen===correct;buttons.forEach(x=>{x.disabled=true;if(decodeURIComponent(x.dataset.a)===correct)x.classList.add('good')});if(!ok)buttons[i].classList.add('bad');let k=key(current.t,current.b);if(ok)state[k]=Math.min(3,(state[k]||0)+1);localStorage.setItem('rsQuizV2',JSON.stringify(state));let text=ok?`Richtig! ${state[k]}/3 für diesen Baustein.`:`Nicht ganz. Richtige Antwort: ${correct}`;document.getElementById('fb').innerHTML=`<div class="feedback">${text}</div><button class="next" onclick="render()">N\u00e4chste Mini-Frage</button>`}
+function resetGame(){if(confirm('Wirklich alle Lernfortschritte löschen?')){state={};localStorage.removeItem('rsQuizV2');render()}}render();
+</script>
+</body>
+</html>
